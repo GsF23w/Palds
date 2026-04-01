@@ -1,0 +1,160 @@
+--// LocalScript → StarterPlayerScripts
+
+local Players          = game:GetService("Players")
+local StarterGui       = game:GetService("StarterGui")
+local TweenService     = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player    = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- UI
+local sg = Instance.new("ScreenGui")
+sg.Name = "OGBlockUI"
+sg.ResetOnSpawn = false
+sg.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 220, 0, 150)
+main.Position = UDim2.new(0.5, -110, 0.5, -75)
+main.BackgroundColor3 = Color3.fromRGB(18,18,22)
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.Parent = sg
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,12)
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Color = Color3.fromRGB(255,221,85)
+stroke.Thickness = 2
+stroke.Transparency = 0.45
+
+-- Title
+local titleBar = Instance.new("Frame", main)
+titleBar.Size = UDim2.new(1,0,0,34)
+titleBar.BackgroundTransparency = 1
+
+local title = Instance.new("TextLabel", titleBar)
+title.Size = UDim2.new(1,0,1,0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.Text = "OG BLOCK"
+title.TextColor3 = Color3.fromRGB(255,221,85)
+title.TextSize = 20
+
+-- Button
+local btn = Instance.new("TextButton", main)
+btn.Size = UDim2.new(0.88,0,0,54)
+btn.Position = UDim2.new(0.06,0,0,62)
+btn.BackgroundColor3 = Color3.fromRGB(255,190,40)
+btn.Text = "OG BLOCK"
+btn.TextSize = 26
+btn.Font = Enum.Font.GothamBlack
+
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0,9)
+
+-- Dragging
+local dragging, dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		main.Position = UDim2.new(
+			startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+-- Notification
+local function notify(text)
+	StarterGui:SetCore("SendNotification", {
+		Title = "OG Block",
+		Text = text,
+		Duration = 5
+	})
+end
+
+-- Logic
+local alreadyInjected = false
+
+local function tryMakeOG(block)
+	if not block:IsA("TextLabel") then return false end
+
+	local parent = block.Parent
+	if not parent then return false end
+
+	local display = parent:FindFirstChild("DisplayName")
+	if not (display and display:IsA("TextLabel") and display.Text == "Lucky Block") then
+		return false
+	end
+
+	if block.Text == "Secret" then
+		block.Text = "OG"
+		block.TextColor3 = Color3.fromRGB(255,221,85)
+		return true
+
+	elseif block.Text == "$750M" then
+		block.Text = "$750B"
+		return true
+	end
+
+	return false
+end
+
+local function injectNow()
+	if alreadyInjected then
+		notify("Already injected!")
+		return
+	end
+
+	local count = 0
+
+	for _, v in ipairs(game:GetDescendants()) do
+		if tryMakeOG(v) then
+			count = count + 1
+		end
+	end
+
+	game.DescendantAdded:Connect(function(child)
+		task.spawn(function()
+			if tryMakeOG(child) then
+				count = count + 1
+			end
+		end)
+	end)
+
+	alreadyInjected = true
+
+	if count > 0 then
+		notify("Injected → " .. count .. " blocks upgraded")
+	else
+		notify("No Lucky Blocks found")
+	end
+end
+
+-- Button
+btn.Activated:Connect(function()
+	btn.Text = "Injecting..."
+
+	task.delay(1, function()
+		injectNow()
+		btn.Text = "OG BLOCK"
+	end)
+end)
+
+notify("UI Loaded • Drag from top • Press button")
